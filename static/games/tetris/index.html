@@ -1,0 +1,125 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tetris</title>
+<style>*{margin:0;padding:0;box-sizing:border-box}body{background:#0d0d14;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;font-family:Inter,sans-serif;color:#fff}
+h1{font-size:1.3rem;font-weight:800;color:#6c63ff;margin-bottom:8px}
+.game-area{display:flex;gap:16px;align-items:flex-start}
+.side{width:120px;display:flex;flex-direction:column;gap:14px}
+.panel{background:#1e1e30;border:1px solid #2a2a40;border-radius:10px;padding:12px;text-align:center}
+.panel label{display:block;font-size:.65rem;color:#666;text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px}
+.panel .val{font-size:1.3rem;font-weight:800}
+canvas{border:2px solid #2a2a40;border-radius:10px;background:#0a0a14}
+.next-canvas{border:1px solid #2a2a40;border-radius:8px;background:#0a0a14}
+.btn{width:100%;background:#6c63ff;color:#fff;border:none;padding:9px;border-radius:8px;cursor:pointer;font-weight:700;font-size:.8rem}
+.btn:hover{background:#5a50d4}
+.msg{font-size:.8rem;color:#aaa;text-align:center;margin-top:8px}
+.keys{font-size:.7rem;color:#555;margin-top:4px;line-height:1.8}
+</style></head>
+<body>
+<h1>🟦 Tetris</h1>
+<div class="game-area">
+<div class="side" style="order:0">
+  <div class="panel"><label>Score</label><div class="val" id="score">0</div></div>
+  <div class="panel"><label>Level</label><div class="val" id="level">1</div></div>
+  <div class="panel"><label>Lines</label><div class="val" id="lines">0</div></div>
+  <button class="btn" id="startBtn">▶ Start</button>
+  <div class="keys">← → Move<br>↑ Rotate<br>↓ Drop<br>Space Hard Drop</div>
+</div>
+<canvas id="c" width="200" height="400"></canvas>
+<div class="side" style="order:2">
+  <div class="panel"><label>Next</label><canvas class="next-canvas" id="next" width="80" height="80"></canvas></div>
+  <div class="msg" id="msg">Press Start</div>
+</div>
+</div>
+
+<script>
+const canvas=document.getElementById('c'),ctx=canvas.getContext('2d');
+const nextC=document.getElementById('next'),nCtx=nextC.getContext('2d');
+const CS=20,COLS=10,ROWS=20;
+const SHAPES={I:[[1,1,1,1]],O:[[1,1],[1,1]],T:[[0,1,0],[1,1,1]],S:[[0,1,1],[1,1,0]],Z:[[1,1,0],[0,1,1]],L:[[1,0],[1,0],[1,1]],J:[[0,1],[0,1],[1,1]]};
+const COLORS={I:'#00d4ff',O:'#ffd700',T:'#9b59b6',S:'#2ecc71',Z:'#e74c3c',L:'#e67e22',J:'#3498db'};
+let board,piece,next,score=0,level=1,lines=0,running=false,animId,dropTimer,dropInterval;
+const scoreEl=document.getElementById('score'),levelEl=document.getElementById('level'),linesEl=document.getElementById('lines'),msgEl=document.getElementById('msg');
+
+function empty(){return Array.from({length:ROWS},()=>Array(COLS).fill(0));}
+function randPiece(){
+  const keys=Object.keys(SHAPES);const k=keys[Math.floor(Math.random()*keys.length)];
+  const shape=SHAPES[k].map(r=>[...r]);
+  return{shape,color:COLORS[k],x:Math.floor((COLS-shape[0].length)/2),y:0};
+}
+function drawBlock(c,x,y,color){
+  c.fillStyle=color;c.fillRect(x*CS+1,y*CS+1,CS-2,CS-2);
+  c.fillStyle='rgba(255,255,255,0.15)';c.fillRect(x*CS+1,y*CS+1,CS-2,4);
+  c.fillStyle='rgba(0,0,0,0.2)';c.fillRect(x*CS+1,y*CS+CS-4,CS-2,3);
+}
+function drawBoard(){
+  ctx.fillStyle='#0a0a14';ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.strokeStyle='rgba(255,255,255,0.03)';
+  for(let i=0;i<=COLS;i++){ctx.beginPath();ctx.moveTo(i*CS,0);ctx.lineTo(i*CS,canvas.height);ctx.stroke();}
+  for(let j=0;j<=ROWS;j++){ctx.beginPath();ctx.moveTo(0,j*CS);ctx.lineTo(canvas.width,j*CS);ctx.stroke();}
+  board.forEach((row,y)=>row.forEach((v,x)=>{if(v)drawBlock(ctx,x,y,v);}));
+  if(piece){
+    // Ghost
+    let gy=piece.y;
+    while(!collide({...piece,y:gy+1}))gy++;
+    piece.shape.forEach((row,dy)=>row.forEach((v,dx)=>{if(v){ctx.fillStyle='rgba(255,255,255,0.08)';ctx.fillRect((piece.x+dx)*CS+1,(gy+dy)*CS+1,CS-2,CS-2);}}));
+    piece.shape.forEach((row,dy)=>row.forEach((v,dx)=>{if(v)drawBlock(ctx,piece.x+dx,piece.y+dy,piece.color);}));
+  }
+}
+function drawNext(){
+  nCtx.fillStyle='#0a0a14';nCtx.fillRect(0,0,80,80);
+  if(!next)return;const s=next.shape,ofs=Math.floor((4-s[0].length)/2)*CS,ofy=Math.floor((4-s.length)/2)*CS;
+  s.forEach((row,y)=>row.forEach((v,x)=>{if(v)drawBlock(nCtx,x+Math.floor((4-s[0].length)/2),y+Math.floor((4-s.length)/2),next.color);}));
+}
+function collide(p){
+  return p.shape.some((row,dy)=>row.some((v,dx)=>{
+    if(!v)return false;const nx=p.x+dx,ny=p.y+dy;
+    return nx<0||nx>=COLS||ny>=ROWS||(ny>=0&&board[ny][nx]);
+  }));
+}
+function lock(){
+  piece.shape.forEach((row,dy)=>row.forEach((v,dx)=>{if(v&&piece.y+dy>=0)board[piece.y+dy][piece.x+dx]=piece.color;}));
+  let cleared=0;
+  for(let y=ROWS-1;y>=0;){if(board[y].every(v=>v)){board.splice(y,1);board.unshift(Array(COLS).fill(0));cleared++;}else y--;}
+  if(cleared){lines+=cleared;const pts=[0,100,300,500,800];score+=pts[cleared]*(level);lines>=level*10&&level<20&&(level++);scoreEl.textContent=score;levelEl.textContent=level;linesEl.textContent=lines;dropInterval=Math.max(80,500-level*40);}
+  piece=next;next=randPiece();
+  if(collide(piece)){running=false;clearInterval(dropTimer);msgEl.textContent='Game Over! Score: '+score;document.getElementById('startBtn').textContent='▶ Restart';}
+  drawNext();
+}
+function drop(){if(!running)return;if(!collide({...piece,y:piece.y+1}))piece.y++;else lock();drawBoard();}
+function start(){
+  board=empty();score=0;level=1;lines=0;scoreEl.textContent=0;levelEl.textContent=1;linesEl.textContent=0;
+  piece=randPiece();next=randPiece();running=true;dropInterval=500;msgEl.textContent='';
+  document.getElementById('startBtn').textContent='⟳ Restart';
+  clearInterval(dropTimer);dropTimer=setInterval(()=>{drop();},dropInterval=()=>Math.max(80,500-level*40));
+  // re-set interval based on level dynamically
+  clearInterval(dropTimer);
+  function schedDrop(){if(!running)return;drop();dropTimer=setTimeout(schedDrop,Math.max(80,500-level*40));}
+  schedDrop();
+  drawBoard();drawNext();
+}
+document.getElementById('startBtn').addEventListener('click',start);
+document.addEventListener('keydown',e=>{
+  if(!running)return;
+  if(e.key==='ArrowLeft'){if(!collide({...piece,x:piece.x-1}))piece.x--;e.preventDefault();}
+  else if(e.key==='ArrowRight'){if(!collide({...piece,x:piece.x+1}))piece.x++;e.preventDefault();}
+  else if(e.key==='ArrowDown'){drop();e.preventDefault();}
+  else if(e.key==='ArrowUp'){
+    const r=piece.shape[0].map((_,i)=>piece.shape.map(r=>r[i]).reverse());
+    if(!collide({...piece,shape:r}))piece.shape=r;e.preventDefault();
+  }
+  else if(e.key===' '){while(!collide({...piece,y:piece.y+1}))piece.y++;lock();e.preventDefault();}
+  drawBoard();
+});
+// Touch controls
+let touchX;
+canvas.addEventListener('touchstart',e=>{touchX=e.touches[0].clientX;},{passive:true});
+canvas.addEventListener('touchend',e=>{
+  const dx=e.changedTouches[0].clientX-touchX;
+  if(!running)return;
+  if(Math.abs(dx)>30){if(dx>0){if(!collide({...piece,x:piece.x+1}))piece.x++;}else{if(!collide({...piece,x:piece.x-1}))piece.x--;}}
+  else{const r=piece.shape[0].map((_,i)=>piece.shape.map(r=>r[i]).reverse());if(!collide({...piece,shape:r}))piece.shape=r;}
+  drawBoard();
+},{passive:true});
+drawBoard();drawNext();
+</script>
+</body></html>

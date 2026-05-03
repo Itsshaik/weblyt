@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="category-page">
+  <div class="container">
+
+    <div class="page-hero" style="--hero-color:{{ category.color }}">
+      <div class="page-hero-icon">{{ category.icon }}</div>
+      <div>
+        <h1>{{ category.name }} Games</h1>
+        <p>Play free {{ category.name|lower }} games online — no download needed. {{ category.description }}</p>
+      </div>
+    </div>
+
+    <nav class="breadcrumb">
+      <a href="{% url 'home' %}">Home</a>
+      <span>›</span>
+      <span>{{ category.name }}</span>
+    </nav>
+
+    {% if games %}
+    <div class="games-grid games-grid-lg">
+      {% for game in games %}
+      {% include 'includes/game_card.html' %}
+      {% endfor %}
+    </div>
+
+    <!-- Pagination -->
+    {% if games.has_other_pages %}
+    <div class="pagination">
+      {% if games.has_previous %}
+        <a href="?page={{ games.previous_page_number }}" class="page-btn">← Prev</a>
+      {% endif %}
+      {% for num in games.paginator.page_range %}
+        {% if games.number == num %}
+          <span class="page-btn active">{{ num }}</span>
+        {% elif num > games.number|add:'-3' and num < games.number|add:'3' %}
+          <a href="?page={{ num }}" class="page-btn">{{ num }}</a>
+        {% endif %}
+      {% endfor %}
+      {% if games.has_next %}
+        <a href="?page={{ games.next_page_number }}" class="page-btn">Next →</a>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    {% else %}
+    <div class="empty-state">
+      <span>{{ category.icon }}</span>
+      <h3>No {{ category.name }} games yet</h3>
+      <p>Check back soon for new {{ category.name|lower }} games!</p>
+      <a href="{% url 'all_games' %}" class="btn btn-primary">Browse All Games</a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

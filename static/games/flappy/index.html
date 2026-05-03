@@ -1,0 +1,113 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Flappy Bird</title>
+<style>*{margin:0;padding:0;box-sizing:border-box}body{background:#0d0d14;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;font-family:Inter,sans-serif;color:#fff}
+h1{font-size:1.3rem;font-weight:800;color:#fdcb6e;margin-bottom:8px}
+canvas{border:2px solid #2a2a40;border-radius:12px;touch-action:none;cursor:pointer}
+.hint{margin-top:10px;font-size:.8rem;color:#666}</style></head>
+<body>
+<h1>🐦 Flappy Bird</h1>
+<canvas id="c" width="360" height="480"></canvas>
+<div class="hint">Click / Tap / Space to flap</div>
+
+<script>
+const canvas=document.getElementById('c'),ctx=canvas.getContext('2d');
+const W=360,H=480,GRAVITY=0.4,FLAP=-8,PIPE_W=52,GAP=140,PIPE_SPEED=2.8;
+let bird,pipes,score,best=0,state='idle',animId;
+
+function init(){
+  bird={x:80,y:H/2,vy:0,r:16};
+  pipes=[];score=0;state='idle';
+  cancelAnimationFrame(animId);loop();
+}
+function flap(){
+  if(state==='idle'){state='playing';addPipe();}
+  else if(state==='over'){init();return;}
+  bird.vy=FLAP;
+}
+function addPipe(){
+  const top=60+Math.random()*(H-GAP-120);
+  pipes.push({x:W,top,bottom:top+GAP,scored:false});
+}
+function loop(){
+  animId=requestAnimationFrame(loop);
+  // BG
+  const sky=ctx.createLinearGradient(0,0,0,H);
+  sky.addColorStop(0,'#0a1628');sky.addColorStop(1,'#1a2a3a');
+  ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+  // Stars
+  if(state==='idle'||state==='over'){
+    ctx.fillStyle='rgba(255,255,255,0.5)';
+    for(let i=0;i<30;i++){ctx.fillRect(Math.sin(i*137)*W/2+W/2,Math.cos(i*97)*H/4+H/6,2,2);}
+  }
+  // Ground
+  ctx.fillStyle='#2d4a1e';ctx.fillRect(0,H-40,W,40);
+  ctx.fillStyle='#3d6a2e';ctx.fillRect(0,H-40,W,8);
+
+  if(state==='playing'){
+    bird.vy+=GRAVITY;bird.y+=bird.vy;
+    // Pipes
+    if(pipes.length===0||pipes[pipes.length-1].x<W-200)addPipe();
+    pipes.forEach(p=>p.x-=PIPE_SPEED);
+    pipes=pipes.filter(p=>p.x>-PIPE_W);
+    pipes.forEach(p=>{
+      if(!p.scored&&p.x+PIPE_W<bird.x){p.scored=true;score++;if(score>best)best=score;}
+    });
+    // Collision
+    if(bird.y+bird.r>H-40||bird.y-bird.r<0){state='over';}
+    pipes.forEach(p=>{
+      if(bird.x+bird.r>p.x&&bird.x-bird.r<p.x+PIPE_W){
+        if(bird.y-bird.r<p.top||bird.y+bird.r>p.bottom)state='over';
+      }
+    });
+  }
+  // Draw pipes
+  pipes.forEach(p=>{
+    const g1=ctx.createLinearGradient(p.x,0,p.x+PIPE_W,0);
+    g1.addColorStop(0,'#2d9e4e');g1.addColorStop(0.4,'#3dbe5e');g1.addColorStop(1,'#1d7e3e');
+    ctx.fillStyle=g1;
+    ctx.fillRect(p.x,0,PIPE_W,p.top);
+    ctx.fillRect(p.x,p.bottom,PIPE_W,H-p.bottom);
+    // Caps
+    ctx.fillStyle='#3dbe5e';
+    ctx.fillRect(p.x-5,p.top-20,PIPE_W+10,20);
+    ctx.fillRect(p.x-5,p.bottom,PIPE_W+10,20);
+  });
+  // Draw bird
+  ctx.save();ctx.translate(bird.x,bird.y);
+  ctx.rotate(Math.min(Math.max(bird.vy*0.05,-0.5),0.8));
+  // Body
+  ctx.fillStyle='#fdcb6e';ctx.beginPath();ctx.ellipse(0,0,bird.r,bird.r-2,0,0,Math.PI*2);ctx.fill();
+  // Wing
+  ctx.fillStyle='#e67e22';ctx.beginPath();ctx.ellipse(-4,2,8,5,0.4,0,Math.PI*2);ctx.fill();
+  // Eye
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(6,-4,5,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#333';ctx.beginPath();ctx.arc(7,-4,3,0,Math.PI*2);ctx.fill();
+  // Beak
+  ctx.fillStyle='#e17055';ctx.beginPath();ctx.moveTo(12,-2);ctx.lineTo(20,0);ctx.lineTo(12,2);ctx.closePath();ctx.fill();
+  ctx.restore();
+
+  // Score
+  ctx.fillStyle='#fff';ctx.font='bold 28px Inter';ctx.textAlign='center';ctx.shadowColor='rgba(0,0,0,0.5)';ctx.shadowBlur=4;
+  ctx.fillText(score,W/2,50);ctx.shadowBlur=0;
+  ctx.font='14px Inter';ctx.fillStyle='rgba(255,255,255,0.5)';ctx.fillText('Best: '+best,W/2,72);
+
+  if(state==='idle'){
+    ctx.fillStyle='rgba(0,0,0,0.5)';ctx.fillRect(0,0,W,H);
+    ctx.fillStyle='#fff';ctx.font='bold 32px Inter';ctx.textAlign='center';ctx.fillText('Click to Start',W/2,H/2);
+    ctx.font='18px Inter';ctx.fillStyle='rgba(255,255,255,0.6)';ctx.fillText('Flap through the pipes!',W/2,H/2+36);
+  }
+  if(state==='over'){
+    ctx.fillStyle='rgba(0,0,0,0.65)';ctx.fillRect(0,0,W,H);
+    ctx.fillStyle='#ff6b6b';ctx.font='bold 36px Inter';ctx.textAlign='center';ctx.fillText('Game Over!',W/2,H/2-30);
+    ctx.fillStyle='#fff';ctx.font='24px Inter';ctx.fillText('Score: '+score,W/2,H/2+10);
+    if(score===best&&score>0){ctx.fillStyle='#ffd700';ctx.font='18px Inter';ctx.fillText('🏆 New Best!',W/2,H/2+40);}
+    ctx.fillStyle='rgba(255,255,255,0.6)';ctx.font='16px Inter';ctx.fillText('Click to play again',W/2,H/2+70);
+  }
+}
+
+canvas.addEventListener('click',flap);
+canvas.addEventListener('touchstart',e=>{e.preventDefault();flap();},{passive:false});
+document.addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();flap();}});
+init();
+</script>
+</body></html>

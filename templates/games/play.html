@@ -1,0 +1,30 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ game.title }} — GameHub</title>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box}
+    body{background:#0a0a0f;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;font-family:Inter,sans-serif}
+    .play-bar{width:100%;background:#13131a;padding:10px 20px;display:flex;align-items:center;justify-between;gap:12px;position:fixed;top:0;z-index:100}
+    .play-logo{color:#fff;font-weight:700;font-size:1rem;text-decoration:none}
+    .play-title{color:#aaa;font-size:.9rem;flex:1;text-align:center}
+    .play-btns{display:flex;gap:8px}
+    .play-btn{background:#6c63ff;color:#fff;border:none;padding:6px 14px;border-radius:8px;cursor:pointer;font-size:.85rem}
+    iframe{width:100vw;height:calc(100vh - 50px);margin-top:50px;border:none}
+  </style>
+</head>
+<body>
+  <div class="play-bar">
+    <a href="/" class="play-logo">🎮 GameHub</a>
+    <span class="play-title">{{ game.title }}</span>
+    <div class="play-btns">
+      <button class="play-btn" onclick="document.querySelector('iframe').requestFullscreen()">⛶ Fullscreen</button>
+      <a href="{{ game.get_absolute_url }}" class="play-btn" style="text-decoration:none">← Back</a>
+    </div>
+  </div>
+  <iframe src="{{ game.game_url }}" allowfullscreen allow="fullscreen; accelerometer; autoplay" sandbox="allow-scripts allow-same-origin allow-forms allow-pointer-lock allow-popups" title="{{ game.title }}"></iframe>
+</body>
+</html>

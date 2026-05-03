@@ -1,0 +1,69 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="all-games-page">
+  <div class="container">
+
+    <div class="page-header">
+      <h1>All Games</h1>
+      <p>Browse hundreds of free HTML5 games — play instantly, no download needed</p>
+    </div>
+
+    <div class="filters-bar">
+      <div class="filter-group">
+        <span class="filter-label">Category:</span>
+        <div class="filter-chips">
+          <a href="?sort={{ sort }}" class="filter-chip {% if not selected_category %}active{% endif %}">All</a>
+          {% for cat in categories %}
+          <a href="?sort={{ sort }}&category={{ cat.slug }}" class="filter-chip {% if selected_category.slug == cat.slug %}active{% endif %}" style="--fc:{{ cat.color }}">
+            {{ cat.icon }} {{ cat.name }}
+          </a>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="filter-group">
+        <span class="filter-label">Sort by:</span>
+        <div class="filter-chips">
+          <a href="?sort=popular{% if selected_category %}&category={{ selected_category.slug }}{% endif %}" class="filter-chip {% if sort == 'popular' %}active{% endif %}">Most Played</a>
+          <a href="?sort=new{% if selected_category %}&category={{ selected_category.slug }}{% endif %}" class="filter-chip {% if sort == 'new' %}active{% endif %}">New</a>
+          <a href="?sort=rating{% if selected_category %}&category={{ selected_category.slug }}{% endif %}" class="filter-chip {% if sort == 'rating' %}active{% endif %}">Top Rated</a>
+        </div>
+      </div>
+    </div>
+
+    {% if games %}
+    <div class="games-grid games-grid-lg">
+      {% for game in games %}
+      {% include 'includes/game_card.html' %}
+      {% endfor %}
+    </div>
+
+    {% if games.has_other_pages %}
+    <div class="pagination">
+      {% if games.has_previous %}
+        <a href="?page={{ games.previous_page_number }}&sort={{ sort }}{% if selected_category %}&category={{ selected_category.slug }}{% endif %}" class="page-btn">← Prev</a>
+      {% endif %}
+      {% for num in games.paginator.page_range %}
+        {% if games.number == num %}
+          <span class="page-btn active">{{ num }}</span>
+        {% elif num > games.number|add:'-3' and num < games.number|add:'3' %}
+          <a href="?page={{ num }}&sort={{ sort }}{% if selected_category %}&category={{ selected_category.slug }}{% endif %}" class="page-btn">{{ num }}</a>
+        {% endif %}
+      {% endfor %}
+      {% if games.has_next %}
+        <a href="?page={{ games.next_page_number }}&sort={{ sort }}{% if selected_category %}&category={{ selected_category.slug }}{% endif %}" class="page-btn">Next →</a>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    {% else %}
+    <div class="empty-state">
+      <span>🎮</span>
+      <h3>No games found</h3>
+      <p>Try a different filter or <a href="{% url 'all_games' %}">browse all games</a>.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

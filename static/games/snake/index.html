@@ -1,0 +1,106 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Snake</title>
+<style>*{margin:0;padding:0;box-sizing:border-box}body{background:#0d0d14;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;font-family:Inter,sans-serif;color:#fff}
+h1{font-size:1.4rem;font-weight:800;margin-bottom:8px;color:#7c6fff}
+.score-row{display:flex;gap:24px;margin-bottom:12px;font-size:.9rem;color:#aaa}
+.score-row span{color:#fff;font-weight:700}
+canvas{border:2px solid #2a2a40;border-radius:12px;background:#13131f;touch-action:none}
+.msg{margin-top:14px;font-size:.85rem;color:#666}
+.btn{margin-top:10px;background:#7c6fff;color:#fff;border:none;padding:9px 22px;border-radius:8px;cursor:pointer;font-size:.875rem;font-weight:600}
+.btn:hover{background:#5a50d4}</style></head>
+<body>
+<h1>🐍 Snake</h1>
+<div class="score-row">Score: <span id="score">0</span> &nbsp;&nbsp; Best: <span id="best">0</span></div>
+<canvas id="c" width="400" height="400"></canvas>
+<div class="msg" id="msg">Press any arrow key or tap to start</div>
+<button class="btn" id="restartBtn" style="display:none">Play Again</button>
+
+<script>
+const canvas=document.getElementById('c'),ctx=canvas.getContext('2d');
+const COLS=20,ROWS=20,CS=20;
+let snake,dir,nextDir,food,score,best=0,running=false,animId;
+const scoreEl=document.getElementById('score'),bestEl=document.getElementById('best'),msgEl=document.getElementById('msg'),restartBtn=document.getElementById('restartBtn');
+
+function init(){
+  snake=[{x:10,y:10},{x:9,y:10},{x:8,y:10}];
+  dir={x:1,y:0};nextDir={x:1,y:0};
+  placeFood();score=0;scoreEl.textContent=0;
+  msgEl.textContent='';restartBtn.style.display='none';
+  running=true;loop();
+}
+
+function placeFood(){
+  do{food={x:Math.floor(Math.random()*COLS),y:Math.floor(Math.random()*ROWS)}}
+  while(snake.some(s=>s.x===food.x&&s.y===food.y));
+}
+
+function loop(){
+  animId=setTimeout(()=>{
+    if(!running)return;
+    dir=nextDir;
+    const head={x:snake[0].x+dir.x,y:snake[0].y+dir.y};
+    if(head.x<0||head.x>=COLS||head.y<0||head.y>=ROWS||snake.some(s=>s.x===head.x&&s.y===head.y)){
+      gameOver();return;
+    }
+    snake.unshift(head);
+    if(head.x===food.x&&head.y===food.y){score++;scoreEl.textContent=score;if(score>best){best=score;bestEl.textContent=best;}placeFood();}
+    else snake.pop();
+    draw();loop();
+  },120);
+}
+
+function draw(){
+  ctx.fillStyle='#13131f';ctx.fillRect(0,0,canvas.width,canvas.height);
+  // grid
+  ctx.strokeStyle='rgba(255,255,255,0.03)';
+  for(let i=0;i<=COLS;i++){ctx.beginPath();ctx.moveTo(i*CS,0);ctx.lineTo(i*CS,canvas.height);ctx.stroke();}
+  for(let j=0;j<=ROWS;j++){ctx.beginPath();ctx.moveTo(0,j*CS);ctx.lineTo(canvas.width,j*CS);ctx.stroke();}
+  // snake
+  snake.forEach((s,i)=>{
+    const g=ctx.createLinearGradient(s.x*CS,s.y*CS,s.x*CS+CS,s.y*CS+CS);
+    if(i===0){g.addColorStop(0,'#7c6fff');g.addColorStop(1,'#5a50d4');}
+    else{const t=1-i/snake.length;g.addColorStop(0,`rgba(124,111,255,${t})`);g.addColorStop(1,`rgba(90,80,212,${t})`);}
+    ctx.fillStyle=g;
+    ctx.beginPath();ctx.roundRect(s.x*CS+1,s.y*CS+1,CS-2,CS-2,4);ctx.fill();
+  });
+  // food
+  ctx.fillStyle='#ff6b6b';
+  ctx.beginPath();ctx.arc(food.x*CS+CS/2,food.y*CS+CS/2,CS/2-2,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,0.4)';
+  ctx.beginPath();ctx.arc(food.x*CS+CS/2-3,food.y*CS+CS/2-3,3,0,Math.PI*2);ctx.fill();
+}
+
+function gameOver(){
+  running=false;clearTimeout(animId);
+  ctx.fillStyle='rgba(0,0,0,0.6)';ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle='#fff';ctx.font='bold 28px Inter';ctx.textAlign='center';
+  ctx.fillText('Game Over!',canvas.width/2,canvas.height/2-16);
+  ctx.font='18px Inter';ctx.fillStyle='#aaa';
+  ctx.fillText('Score: '+score,canvas.width/2,canvas.height/2+16);
+  restartBtn.style.display='block';
+}
+
+document.addEventListener('keydown',e=>{
+  const keys={ArrowUp:{x:0,y:-1},ArrowDown:{x:0,y:1},ArrowLeft:{x:-1,y:0},ArrowRight:{x:1,y:0},
+    w:{x:0,y:-1},s:{x:0,y:1},a:{x:-1,y:0},d:{x:1,y:0}};
+  const d=keys[e.key];
+  if(d){
+    e.preventDefault();
+    if(!running){init();return;}
+    if(d.x!==-dir.x||d.y!==-dir.y)nextDir=d;
+  }
+});
+restartBtn.addEventListener('click',init);
+
+// Touch support
+let tx,ty;
+canvas.addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY;if(!running)init();},{passive:true});
+canvas.addEventListener('touchend',e=>{
+  const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;
+  if(Math.abs(dx)>Math.abs(dy)){nextDir=dx>0?{x:1,y:0}:{x:-1,y:0};}
+  else{nextDir=dy>0?{x:0,y:1}:{x:0,y:-1};}
+},{passive:true});
+
+draw();
+</script>
+</body></html>

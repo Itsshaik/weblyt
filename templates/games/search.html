@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="search-page">
+  <div class="container">
+
+    <div class="search-hero">
+      <form action="{% url 'search' %}" method="get" class="search-form-big">
+        <input type="text" name="q" value="{{ query }}" placeholder="Search for games..." class="search-input-big" autofocus>
+        <button type="submit" class="btn btn-primary">Search</button>
+      </form>
+    </div>
+
+    {% if query %}
+    <div class="search-results-header">
+      {% if games %}
+        <p>Found <strong>{{ games|length }}</strong> result{{ games|length|pluralize }} for "<strong>{{ query }}</strong>"</p>
+      {% else %}
+        <p>No results found for "<strong>{{ query }}</strong>"</p>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    {% if games %}
+    <div class="games-grid games-grid-lg">
+      {% for game in games %}
+      {% include 'includes/game_card.html' %}
+      {% endfor %}
+    </div>
+    {% elif query %}
+    <div class="empty-state">
+      <span>🔍</span>
+      <h3>No games found for "{{ query }}"</h3>
+      <p>Try different keywords or <a href="{% url 'all_games' %}">browse all games</a>.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

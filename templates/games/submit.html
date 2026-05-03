@@ -1,0 +1,486 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block extra_head %}
+<style>
+  .submit-page { padding: 60px 0 100px; }
+  .submit-hero {
+    text-align: center;
+    margin-bottom: 48px;
+  }
+  .submit-hero-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: rgba(108,99,255,0.15); border: 1px solid rgba(108,99,255,0.4);
+    color: #a29bfe; border-radius: 50px; padding: 6px 18px;
+    font-size: .82rem; font-weight: 600; letter-spacing: 1px;
+    text-transform: uppercase; margin-bottom: 20px;
+  }
+  .submit-hero h1 {
+    font-size: clamp(1.8rem, 4vw, 3rem); font-weight: 800;
+    color: #fff; line-height: 1.2; margin-bottom: 14px;
+  }
+  .submit-hero h1 span { color: #6c63ff; }
+  .submit-hero p { font-size: 1.05rem; color: #a0a0c0; max-width: 560px; margin: 0 auto; }
+
+  .submit-steps {
+    display: flex; justify-content: center; gap: 0;
+    margin-bottom: 48px; flex-wrap: wrap;
+  }
+  .submit-step {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 20px;
+    font-size: .85rem; color: #666;
+  }
+  .submit-step-num {
+    width: 26px; height: 26px; border-radius: 50%;
+    background: rgba(108,99,255,0.15); border: 1px solid rgba(108,99,255,0.4);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: .75rem; color: #6c63ff; flex-shrink: 0;
+  }
+  .submit-step-arrow { color: #333; font-size: 1rem; margin: 0 4px; }
+
+  .submit-layout {
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    gap: 28px;
+    align-items: start;
+  }
+  @media (max-width: 860px) {
+    .submit-layout { grid-template-columns: 1fr; }
+    .submit-tips { order: -1; }
+  }
+
+  /* ── Form Card ── */
+  .form-card {
+    background: #13131f; border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 20px; padding: 36px;
+  }
+  .form-section-title {
+    font-size: .7rem; font-weight: 700; letter-spacing: 2px;
+    text-transform: uppercase; color: #6c63ff;
+    padding-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,0.06);
+    margin-bottom: 22px; margin-top: 32px;
+  }
+  .form-section-title:first-child { margin-top: 0; }
+
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 600px) { .form-row { grid-template-columns: 1fr; } }
+
+  .form-group { margin-bottom: 20px; }
+  .form-group label {
+    display: block; font-size: .82rem; font-weight: 600;
+    color: #c0c0e0; margin-bottom: 7px;
+  }
+  .form-group label .req { color: #e53e3e; margin-left: 3px; }
+  .form-group label .hint { color: #555; font-weight: 400; margin-left: 6px; font-size: .75rem; }
+
+  .form-control {
+    width: 100%; background: #0e0e1a; border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 10px; padding: 11px 14px; color: #e0e0f0;
+    font-size: .9rem; font-family: inherit;
+    transition: border-color .2s, box-shadow .2s; outline: none;
+  }
+  .form-control:focus {
+    border-color: #6c63ff;
+    box-shadow: 0 0 0 3px rgba(108,99,255,0.15);
+  }
+  .form-control::placeholder { color: #3a3a5a; }
+  textarea.form-control { resize: vertical; min-height: 90px; }
+  select.form-control { cursor: pointer; }
+  select.form-control option { background: #1a1a2e; }
+
+  /* ── Drop Zone ── */
+  .drop-zone {
+    border: 2px dashed rgba(108,99,255,0.4);
+    border-radius: 14px; padding: 40px 24px;
+    text-align: center; cursor: pointer;
+    transition: all .25s; background: rgba(108,99,255,0.04);
+    position: relative;
+  }
+  .drop-zone:hover, .drop-zone.dragover {
+    border-color: #6c63ff;
+    background: rgba(108,99,255,0.1);
+  }
+  .drop-zone input[type=file] {
+    position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+  }
+  .drop-zone-icon { font-size: 2.4rem; margin-bottom: 10px; }
+  .drop-zone-text { font-size: .95rem; font-weight: 600; color: #c0c0e0; margin-bottom: 6px; }
+  .drop-zone-sub { font-size: .8rem; color: #555; }
+  .drop-zone-selected {
+    margin-top: 12px; font-size: .82rem; color: #6c63ff; font-weight: 600;
+    background: rgba(108,99,255,0.12); border-radius: 6px; padding: 6px 12px;
+    display: none;
+  }
+
+  /* ── Thumbnail drop zone ── */
+  .thumb-drop-zone {
+    border: 2px dashed rgba(255,255,255,0.1);
+    border-radius: 14px; padding: 24px;
+    text-align: center; cursor: pointer;
+    transition: all .25s; background: transparent;
+    position: relative; display: flex; align-items: center; gap: 16px;
+  }
+  .thumb-drop-zone:hover { border-color: rgba(255,255,255,0.25); }
+  .thumb-drop-zone input[type=file] {
+    position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+  }
+  .thumb-preview {
+    width: 72px; height: 72px; border-radius: 10px; flex-shrink: 0;
+    background: #0e0e1a; display: flex; align-items: center; justify-content: center;
+    font-size: 1.8rem; overflow: hidden; border: 1px solid rgba(255,255,255,0.08);
+  }
+  .thumb-preview img { width: 100%; height: 100%; object-fit: cover; }
+  .thumb-info { text-align: left; }
+  .thumb-info strong { font-size: .85rem; color: #c0c0e0; display: block; margin-bottom: 4px; }
+  .thumb-info span { font-size: .75rem; color: #555; }
+
+  /* Color picker */
+  .color-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .color-swatch {
+    width: 28px; height: 28px; border-radius: 6px; cursor: pointer;
+    border: 2px solid transparent; transition: all .15s; flex-shrink: 0;
+  }
+  .color-swatch.selected { border-color: #fff; transform: scale(1.15); }
+  .color-swatch:hover { transform: scale(1.1); }
+  .color-custom { width: 32px; height: 32px; border-radius: 6px; border: none; cursor: pointer; padding: 0; }
+
+  /* Errors */
+  .error-box {
+    background: rgba(229,62,62,0.1); border: 1px solid rgba(229,62,62,0.4);
+    border-radius: 12px; padding: 16px 20px; margin-bottom: 24px;
+  }
+  .error-box h4 { color: #fc8181; font-size: .9rem; margin-bottom: 8px; }
+  .error-box ul { color: #feb2b2; font-size: .85rem; padding-left: 18px; }
+  .error-box li { margin-bottom: 4px; }
+
+  /* Submit btn */
+  .submit-btn {
+    width: 100%; padding: 15px; border-radius: 12px; border: none;
+    background: linear-gradient(135deg, #6c63ff, #a29bfe);
+    color: #fff; font-size: 1rem; font-weight: 700; cursor: pointer;
+    letter-spacing: .5px; transition: all .2s;
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    margin-top: 8px;
+  }
+  .submit-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(108,99,255,0.4); }
+  .submit-btn:active { transform: translateY(0); }
+
+  /* ── Tips Panel ── */
+  .submit-tips { display: flex; flex-direction: column; gap: 16px; }
+  .tip-card {
+    background: #13131f; border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 16px; padding: 20px 22px;
+  }
+  .tip-card h3 { font-size: .9rem; font-weight: 700; color: #e0e0f0; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+  .tip-card ul { list-style: none; padding: 0; }
+  .tip-card ul li {
+    font-size: .82rem; color: #888; padding: 5px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    display: flex; gap: 8px;
+  }
+  .tip-card ul li:last-child { border-bottom: none; }
+  .tip-card ul li::before { content: '✓'; color: #6c63ff; font-weight: 700; flex-shrink: 0; }
+  .tip-card p { font-size: .82rem; color: #888; line-height: 1.6; }
+
+  .tip-badge {
+    display: inline-block; padding: 3px 10px; border-radius: 6px;
+    font-size: .72rem; font-weight: 700; letter-spacing: .5px; text-transform: uppercase;
+  }
+  .tip-badge-green { background: rgba(72,187,120,0.15); color: #68d391; }
+  .tip-badge-blue { background: rgba(66,153,225,0.15); color: #63b3ed; }
+
+  .progress-wrap {
+    display: none; background: rgba(108,99,255,0.1); border-radius: 8px; height: 8px;
+    overflow: hidden; margin-top: 12px;
+  }
+  .progress-bar {
+    height: 100%; background: linear-gradient(90deg, #6c63ff, #a29bfe);
+    border-radius: 8px; width: 0%;
+    transition: width .3s;
+    animation: progress-pulse 1.5s infinite;
+  }
+  @keyframes progress-pulse { 0%,100%{opacity:1}50%{opacity:.7} }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="submit-page">
+  <div class="container">
+
+    <!-- Hero -->
+    <div class="submit-hero">
+      <div class="submit-hero-badge">🚀 Developer Portal</div>
+      <h1>Upload Your <span>Game</span> to GameHub</h1>
+      <p>Share your HTML5 game with thousands of players instantly. Upload a ZIP or HTML file — we host it for free.</p>
+    </div>
+
+    <!-- Steps -->
+    <div class="submit-steps">
+      <div class="submit-step"><div class="submit-step-num">1</div> Fill in details</div>
+      <div class="submit-step-arrow">›</div>
+      <div class="submit-step"><div class="submit-step-num">2</div> Upload your files</div>
+      <div class="submit-step-arrow">›</div>
+      <div class="submit-step"><div class="submit-step-num">3</div> Go live instantly</div>
+    </div>
+
+    <div class="submit-layout">
+
+      <!-- ── FORM ── -->
+      <div class="form-card">
+        {% if errors %}
+        <div class="error-box">
+          <h4>⚠️ Please fix the following errors:</h4>
+          <ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul>
+        </div>
+        {% endif %}
+
+        <form method="POST" enctype="multipart/form-data" id="submitForm">
+          {% csrf_token %}
+
+          <!-- Game Info -->
+          <div class="form-section-title">📋 Game Information</div>
+
+          <div class="form-group">
+            <label>Game Title <span class="req">*</span></label>
+            <input type="text" name="title" class="form-control" placeholder="e.g. Space Shooter Pro"
+              value="{{ form.title|default:'' }}" required maxlength="200">
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label>Category <span class="req">*</span></label>
+              <select name="category" class="form-control" required>
+                <option value="">— Select category —</option>
+                {% for cat in categories %}
+                <option value="{{ cat.slug }}" {% if form.category == cat.slug %}selected{% endif %}>
+                  {{ cat.icon }} {{ cat.name }}
+                </option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Difficulty</label>
+              <select name="difficulty" class="form-control">
+                <option value="easy" {% if form.difficulty == 'easy' %}selected{% endif %}>Easy</option>
+                <option value="medium" {% if form.difficulty == 'medium' or not form.difficulty %}selected{% endif %}>Medium</option>
+                <option value="hard" {% if form.difficulty == 'hard' %}selected{% endif %}>Hard</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Short Description <span class="hint">(shown on game cards)</span></label>
+            <input type="text" name="short_description" class="form-control"
+              placeholder="One-line summary of your game (max 120 chars)"
+              value="{{ form.short_description|default:'' }}" maxlength="300">
+          </div>
+
+          <div class="form-group">
+            <label>Full Description <span class="req">*</span></label>
+            <textarea name="description" class="form-control" rows="4"
+              placeholder="Tell players what your game is about, its features, story, etc."
+              required>{{ form.description|default:'' }}</textarea>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label>How to Play <span class="hint">(instructions)</span></label>
+              <textarea name="instructions" class="form-control" rows="3"
+                placeholder="Step-by-step instructions for new players...">{{ form.instructions|default:'' }}</textarea>
+            </div>
+            <div class="form-group">
+              <label>Controls</label>
+              <textarea name="controls" class="form-control" rows="3"
+                placeholder="e.g. Arrow keys — Move&#10;Space — Jump&#10;Z — Attack">{{ form.controls|default:'' }}</textarea>
+            </div>
+          </div>
+
+          <!-- Developer Info -->
+          <div class="form-section-title">👨‍💻 Developer Info</div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label>Your Name / Studio</label>
+              <input type="text" name="developer" class="form-control"
+                placeholder="e.g. Pixel Studio" value="{{ form.developer|default:'' }}" maxlength="100">
+            </div>
+            <div class="form-group">
+              <label>Email <span class="hint">(not shown publicly)</span></label>
+              <input type="email" name="developer_email" class="form-control"
+                placeholder="you@example.com" value="{{ form.developer_email|default:'' }}">
+            </div>
+          </div>
+
+          <!-- Game File -->
+          <div class="form-section-title">📁 Game Files</div>
+
+          <div class="form-group">
+            <label>Game File <span class="req">*</span> <span class="hint">(.zip or .html, max 50 MB)</span></label>
+            <div class="drop-zone" id="gameDropZone">
+              <input type="file" name="game_file" id="gameFileInput" accept=".zip,.html,.htm" required>
+              <div class="drop-zone-icon">🎮</div>
+              <div class="drop-zone-text">Drag & drop your game file here</div>
+              <div class="drop-zone-sub">ZIP (with index.html inside) or standalone HTML file</div>
+              <div class="drop-zone-selected" id="gameFileSelected"></div>
+            </div>
+            <div class="progress-wrap" id="uploadProgress">
+              <div class="progress-bar" id="uploadProgressBar"></div>
+            </div>
+          </div>
+
+          <!-- Thumbnail -->
+          <div class="form-section-title">🖼️ Thumbnail</div>
+
+          <div class="form-group">
+            <label>Thumbnail Image <span class="hint">(PNG, JPG, WebP — recommended 512×512)</span></label>
+            <div class="thumb-drop-zone" id="thumbDropZone">
+              <input type="file" name="thumbnail_file" id="thumbFileInput" accept=".png,.jpg,.jpeg,.gif,.webp">
+              <div class="thumb-preview" id="thumbPreview">🎮</div>
+              <div class="thumb-info">
+                <strong id="thumbFilename">No image selected</strong>
+                <span>Click or drag to upload a thumbnail</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Fallback Color <span class="hint">(shown when no thumbnail)</span></label>
+            <div class="color-row">
+              <div class="color-swatch selected" style="background:#6c63ff" data-color="#6c63ff" onclick="selectColor('#6c63ff',this)"></div>
+              <div class="color-swatch" style="background:#ff6b6b" data-color="#ff6b6b" onclick="selectColor('#ff6b6b',this)"></div>
+              <div class="color-swatch" style="background:#ff9f43" data-color="#ff9f43" onclick="selectColor('#ff9f43',this)"></div>
+              <div class="color-swatch" style="background:#00d68f" data-color="#00d68f" onclick="selectColor('#00d68f',this)"></div>
+              <div class="color-swatch" style="background:#fd79a8" data-color="#fd79a8" onclick="selectColor('#fd79a8',this)"></div>
+              <div class="color-swatch" style="background:#a29bfe" data-color="#a29bfe" onclick="selectColor('#a29bfe',this)"></div>
+              <div class="color-swatch" style="background:#fdcb6e" data-color="#fdcb6e" onclick="selectColor('#fdcb6e',this)"></div>
+              <div class="color-swatch" style="background:#55efc4" data-color="#55efc4" onclick="selectColor('#55efc4',this)"></div>
+              <div class="color-swatch" style="background:#0984e3" data-color="#0984e3" onclick="selectColor('#0984e3',this)"></div>
+              <div class="color-swatch" style="background:#e17055" data-color="#e17055" onclick="selectColor('#e17055',this)"></div>
+              <input type="color" class="color-custom" id="customColorPicker" value="{{ form.thumbnail_color|default:'#6c63ff' }}"
+                onchange="selectColor(this.value, null)">
+            </div>
+            <input type="hidden" name="thumbnail_color" id="thumbnailColorInput" value="{{ form.thumbnail_color|default:'#6c63ff' }}">
+          </div>
+
+          <button type="submit" class="submit-btn" id="submitBtn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            Upload & Publish Game
+          </button>
+        </form>
+      </div>
+
+      <!-- ── TIPS PANEL ── -->
+      <div class="submit-tips">
+        <div class="tip-card">
+          <h3>✅ Requirements</h3>
+          <ul>
+            <li>Game must be HTML5 (runs in browser)</li>
+            <li>ZIP must contain index.html at root</li>
+            <li>All assets must be bundled (no external CDN deps that may fail)</li>
+            <li>Max file size: 50 MB</li>
+            <li>Game must work without a server (static files only)</li>
+          </ul>
+        </div>
+
+        <div class="tip-card">
+          <h3>📦 ZIP File Structure</h3>
+          <pre style="font-size:.78rem;color:#888;line-height:1.8;background:#0a0a14;padding:12px;border-radius:8px;overflow-x:auto">my-game.zip
+├── index.html   ← required
+├── game.js
+├── style.css
+└── assets/
+    ├── sprites.png
+    └── sounds/</pre>
+        </div>
+
+        <div class="tip-card">
+          <h3>💡 Tips for Success</h3>
+          <ul>
+            <li>Use a descriptive title and clear description</li>
+            <li>Add control instructions so players know how to play</li>
+            <li>Upload a square thumbnail (512×512 px)</li>
+            <li>Test your game locally before uploading</li>
+            <li>Use relative paths for all assets</li>
+          </ul>
+        </div>
+
+        <div class="tip-card">
+          <h3>🚀 What Happens Next</h3>
+          <p>Your game is published <strong style="color:#68d391">instantly</strong> after upload. It appears in the New Arrivals section and is searchable right away. Players worldwide can start playing immediately.</p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// ── Drag & Drop: Game File ──
+const gameZone = document.getElementById('gameDropZone');
+const gameInput = document.getElementById('gameFileInput');
+const gameSelected = document.getElementById('gameFileSelected');
+
+['dragenter','dragover'].forEach(e => {
+  gameZone.addEventListener(e, ev => { ev.preventDefault(); gameZone.classList.add('dragover'); });
+});
+['dragleave','drop'].forEach(e => {
+  gameZone.addEventListener(e, ev => { ev.preventDefault(); gameZone.classList.remove('dragover'); });
+});
+gameZone.addEventListener('drop', ev => {
+  ev.preventDefault();
+  if (ev.dataTransfer.files.length) {
+    gameInput.files = ev.dataTransfer.files;
+    showGameFile(ev.dataTransfer.files[0]);
+  }
+});
+gameInput.addEventListener('change', () => {
+  if (gameInput.files[0]) showGameFile(gameInput.files[0]);
+});
+function showGameFile(file) {
+  const mb = (file.size / 1024 / 1024).toFixed(1);
+  gameSelected.textContent = `✓ ${file.name} (${mb} MB)`;
+  gameSelected.style.display = 'block';
+}
+
+// ── Drag & Drop: Thumbnail ──
+const thumbInput = document.getElementById('thumbFileInput');
+const thumbPreview = document.getElementById('thumbPreview');
+const thumbFilename = document.getElementById('thumbFilename');
+
+thumbInput.addEventListener('change', () => {
+  if (thumbInput.files[0]) showThumb(thumbInput.files[0]);
+});
+function showThumb(file) {
+  thumbFilename.textContent = file.name;
+  const reader = new FileReader();
+  reader.onload = e => {
+    thumbPreview.innerHTML = `<img src="${e.target.result}" alt="thumbnail">`;
+  };
+  reader.readAsDataURL(file);
+}
+
+// ── Color Swatches ──
+function selectColor(color, el) {
+  document.getElementById('thumbnailColorInput').value = color;
+  document.getElementById('customColorPicker').value = color;
+  document.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('selected'));
+  if (el) el.classList.add('selected');
+}
+
+// ── Submit with progress animation ──
+document.getElementById('submitForm').addEventListener('submit', function() {
+  document.getElementById('uploadProgress').style.display = 'block';
+  const bar = document.getElementById('uploadProgressBar');
+  let w = 0;
+  const iv = setInterval(() => {
+    w = Math.min(w + Math.random() * 8, 90);
+    bar.style.width = w + '%';
+  }, 200);
+  document.getElementById('submitBtn').textContent = 'Uploading...';
+  document.getElementById('submitBtn').disabled = true;
+});
+</script>
+{% endblock %}

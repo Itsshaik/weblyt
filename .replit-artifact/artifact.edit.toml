@@ -1,0 +1,22 @@
+kind = "web"
+previewPath = "/"
+title = "GameHub"
+version = "1.0.0"
+
+[[services]]
+localPort = 8000
+name = "GameHub"
+paths = ["/"]
+
+[services.env]
+PORT = "8000"
+
+[services.development]
+run = "cd artifacts/gamehub && bash start.sh"
+
+[services.production.run]
+args = ["bash", "-c", "cd artifacts/gamehub && python manage.py migrate --run-syncdb && python manage.py seed_games && gunicorn gamehub.wsgi:application --bind 0.0.0.0:$PORT"]
+
+[services.production.run.env]
+PORT = "8000"
+DEBUG = "False"

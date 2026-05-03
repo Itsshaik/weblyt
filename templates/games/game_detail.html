@@ -1,0 +1,197 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block schema_json %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoGame",
+  "name": "{{ game.title }}",
+  "description": "{{ game.meta_description }}",
+  "genre": "{{ game.category.name|default:'Game' }}",
+  "url": "{{ request.build_absolute_uri }}",
+  "aggregateRating": {
+    "@type": "AggregateRating",
+    "ratingValue": "{{ game.rating }}",
+    "ratingCount": "{{ game.rating_count }}",
+    "bestRating": "5",
+    "worstRating": "1"
+  },
+  "applicationCategory": "Game",
+  "operatingSystem": "Web Browser"
+}
+</script>
+{% endblock %}
+
+{% block content %}
+<div class="game-detail-page">
+  <div class="container">
+
+    <!-- Breadcrumb -->
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="{% url 'home' %}">Home</a>
+      <span>›</span>
+      {% if game.category %}
+      <a href="{{ game.category.get_absolute_url }}">{{ game.category.name }}</a>
+      <span>›</span>
+      {% endif %}
+      <span>{{ game.title }}</span>
+    </nav>
+
+    <div class="game-detail-layout">
+
+      <!-- Main Content -->
+      <div class="game-main">
+        <!-- Game Player -->
+        <div class="game-player-wrap">
+          <div class="game-player-header">
+            <h1 class="game-title-h1">{{ game.title }}</h1>
+            <div class="game-player-actions">
+              <button class="btn-icon" id="fullscreenBtn" title="Fullscreen" onclick="enterFullscreen()">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 00-2 2v3m18 0V5a2 2 0 00-2-2h-3m0 18h3a2 2 0 002-2v-3M3 16v3a2 2 0 002 2h3"/></svg>
+              </button>
+              <a href="{% url 'play_game' game.slug %}" class="btn-icon" title="Play in new tab" target="_blank">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+              </a>
+            </div>
+          </div>
+          <div class="game-frame-container" id="gameContainer">
+            <iframe
+              src="{{ game.game_url }}"
+              class="game-iframe"
+              id="gameFrame"
+              allowfullscreen
+              allow="fullscreen; accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              title="{{ game.title }} — Play Online Free at GameHub"
+              loading="lazy"
+              sandbox="allow-scripts allow-same-origin allow-forms allow-pointer-lock allow-popups allow-top-navigation-by-user-activation"
+            ></iframe>
+          </div>
+        </div>
+
+        <!-- Game Info -->
+        <div class="game-info-card">
+          <div class="game-info-top">
+            <div class="game-rating-block">
+              <div class="stars-display">
+                {% for i in "12345" %}
+                <span class="star {% if forloop.counter <= game.star_rating %}filled{% endif %}">★</span>
+                {% endfor %}
+              </div>
+              <span class="rating-val">{{ game.rating }}/5</span>
+              <span class="rating-count">({{ game.rating_count }} ratings)</span>
+            </div>
+            <div class="game-quick-meta">
+              <span>🎮 {{ game.play_count }} plays</span>
+              {% if game.category %}<span>📂 {{ game.category.name }}</span>{% endif %}
+              {% if game.difficulty %}<span>⚡ {{ game.get_difficulty_display }}</span>{% endif %}
+              {% if game.developer %}<span>👨‍💻 {{ game.developer }}</span>{% endif %}
+            </div>
+          </div>
+
+          <!-- Rate this game -->
+          <div class="rate-game-block" data-slug="{{ game.slug }}">
+            <p>Rate this game:</p>
+            <div class="rate-stars">
+              {% for i in "12345" %}
+              <button class="rate-star" data-val="{{ forloop.counter }}">★</button>
+              {% endfor %}
+            </div>
+            <span class="rate-msg"></span>
+          </div>
+
+          <div class="game-tags">
+            {% for tag in game.tags.all %}
+            <a href="{% url 'search' %}?q={{ tag.name }}" class="tag-chip">{{ tag.name }}</a>
+            {% endfor %}
+          </div>
+        </div>
+
+        <!-- Description -->
+        <div class="game-desc-card">
+          <h2>About {{ game.title }}</h2>
+          <p>{{ game.description }}</p>
+
+          {% if game.instructions %}
+          <h3>How to Play</h3>
+          <p>{{ game.instructions }}</p>
+          {% endif %}
+
+          {% if game.controls %}
+          <h3>Controls</h3>
+          <p>{{ game.controls }}</p>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Sidebar: Suggested Games -->
+      <aside class="game-sidebar">
+        <div class="sidebar-sticky">
+          <h3 class="sidebar-title">You Might Also Like</h3>
+          <div class="sidebar-games">
+            {% for sg in suggested %}
+            <a href="{{ sg.get_absolute_url }}" class="sidebar-game-card">
+              <div class="sidebar-thumb" style="--card-color:{{ sg.thumbnail_color }}">
+                {% if sg.thumbnail %}
+                  <img src="{{ sg.thumbnail }}" alt="{{ sg.title }}" loading="lazy">
+                {% else %}
+                  <div class="thumb-placeholder-sm">{{ sg.title|first }}</div>
+                {% endif %}
+                <div class="sidebar-play">▶</div>
+              </div>
+              <div class="sidebar-game-info">
+                <span class="sidebar-game-title">{{ sg.title }}</span>
+                <span class="sidebar-game-rating">★ {{ sg.rating }}</span>
+              </div>
+            </a>
+            {% endfor %}
+          </div>
+        </div>
+      </aside>
+
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function enterFullscreen() {
+  const el = document.getElementById('gameContainer');
+  if (el.requestFullscreen) el.requestFullscreen();
+  else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+}
+
+// Star rating
+document.querySelectorAll('.rate-star').forEach(btn => {
+  btn.addEventListener('mouseenter', function() {
+    const val = parseInt(this.dataset.val);
+    document.querySelectorAll('.rate-star').forEach((s, i) => {
+      s.classList.toggle('hover', i < val);
+    });
+  });
+  btn.addEventListener('mouseleave', () => {
+    document.querySelectorAll('.rate-star').forEach(s => s.classList.remove('hover'));
+  });
+  btn.addEventListener('click', function() {
+    const val = parseInt(this.dataset.val);
+    const slug = document.querySelector('.rate-game-block').dataset.slug;
+    fetch(`/api/rate/${slug}/`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken')},
+      body: JSON.stringify({rating: val})
+    })
+    .then(r => r.json())
+    .then(data => {
+      document.querySelector('.rate-msg').textContent = `Thanks! New rating: ${data.rating}/5`;
+    });
+  });
+});
+
+function getCookie(name) {
+  let v = document.cookie.match('(^|;) ?' + name + '=([^;]*)(;|$)');
+  return v ? v[2] : null;
+}
+</script>
+{% endblock %}
